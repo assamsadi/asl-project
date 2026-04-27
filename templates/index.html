@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIGNTALK</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=1.5">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.1/socket.io.js"></script>
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <canvas id="neural-network-canvas" style="position:fixed; top:0; left:0; width:100vw; height:100vh; z-index:-1;"></canvas>
+    <div class="dashboard-layout">
+        <!-- Top Navigation Bar -->
+        <nav class="top-nav">
+            <div class="logo-container">
+                <h1 class="logo-neon">𝙎𝙄𝙂𝙉𝙏𝘼𝙇𝙆</h1>
+            </div>
+            <ul class="nav-links">
+                <li class="nav-item active" data-target="homePage">
+                    <span class="nav-icon">⚲</span>
+                    <span class="nav-text">𝙁𝙀𝙀𝘿</span>
+                </li>
+                <li class="nav-item" data-target="historyPage">
+                    <span class="nav-icon">◷</span>
+                    <span class="nav-text">𝙃𝙄𝙎𝙏𝙊𝙍𝙔</span>
+                </li>
+                <li class="nav-item" data-target="networkPage">
+                    <span class="nav-icon">⌬</span>
+                    <span class="nav-text">𝙉𝙀𝙏𝙒𝙊𝙍𝙆</span>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="content-area">
+            
+            <!-- HOME PAGE -->
+            <section id="homePage" class="page active">
+                <div class="horizontal-layout">
+                    <!-- Controls Column -->
+                    <div class="controls-col">
+                        <div class="cyber-card">
+                            <h3 class="card-title">𝙎𝙔𝙎𝙏𝙀𝙈 𝘾𝙊𝙉𝙁𝙄𝙂</h3>
+                            
+                            <div class="toggle-container">
+                                <label class="switch">
+                                    <input type="checkbox" id="audioToggle" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                                <span class="toggle-label">Voice Synthesis</span>
+                            </div>
+
+                            <div class="slider-container">
+                                <label for="confSlider">Confidence Threshold: <span id="confSliderValue" class="highlight">70%</span></label>
+                                <input type="range" id="confSlider" min="50" max="99" value="70">
+                            </div>
+
+                            <div class="btn-group">
+                                <button id="resetBtn" class="cyber-btn">RESET SYSTEM</button>
+                                <button id="effacerBtn" class="cyber-btn secondary">DELETE LAST</button>
+                            </div>
+                        </div>
+
+                        <div class="cyber-card detection-card">
+                            <h3 class="card-title">𝙇𝘼𝙎𝙏 𝘿𝙀𝙏𝙀𝘾𝙏𝙄𝙊𝙉</h3>
+                            <p id="predictionValue" class="prediction-value">...</p>
+                            <div class="hold-progress-container">
+                                <div id="holdProgressBar" class="hold-progress-fill"></div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Camera & Translation Column -->
+                    <div class="camera-col">
+                        <div class="cyber-card video-card">
+                            <div class="card-header">
+                                <h3 class="card-title">𝙇𝙄𝙑𝙀 𝙉𝙀𝙐𝙍𝘼𝙇 𝙁𝙀𝙀𝘿</h3>
+                                <div class="camera-toggle">
+                                    <label class="switch small">
+                                        <input type="checkbox" id="camToggle" checked>
+                                        <span class="slider round"></span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="video-wrapper">
+                                <video id="videoElement" autoplay playsinline></video>
+                                <canvas id="canvasElement" style="display:none;"></canvas>
+                                <div class="video-overlay" id="videoOverlay">OFFLINE</div>
+                                <!-- Accuracy overlay inside video -->
+                                <div class="accuracy-overlay">
+                                    <span>CONF: <span id="confText">0.0%</span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="cyber-card translation-card">
+                            <h3 class="card-title">𝙏𝙍𝘼𝙉𝙎𝙇𝘼𝙏𝙄𝙊𝙉 𝙎𝙏𝙍𝙀𝘼𝙈</h3>
+                            <p id="displayText" class="display-text">...</p>
+                            <button id="readSentenceBtn" class="cyber-btn" style="margin-top: 15px;">READ SENTENCE</button>
+                        </div>
+                        
+                        <div class="cyber-card meaning-card">
+                            <h3 class="card-title">𝙎𝙀𝙈𝘼𝙉𝙏𝙄𝘾 𝘼𝙉𝘼𝙇𝙔𝙎𝙄𝙎</h3>
+                            <div id="meaningBox" class="meaning-box">Awaiting complete word...</div>
+                            <div id="phraseInsightsBox" class="phrase-insights-box"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HISTORY PAGE -->
+            <section id="historyPage" class="page">
+                <div class="history-container">
+                    <header class="history-header">
+                        <h2 class="section-subtitle">𝙎𝙔𝙎𝙏𝙀𝙈 𝙇𝙊𝙂𝙎</h2>
+                        <h1 class="section-title">𝘿𝙀𝙏𝙀𝘾𝙏𝙄𝙊𝙉_𝙃𝙄𝙎𝙏𝙊𝙍𝙔</h1>
+                    </header>
+
+                    <div class="history-controls">
+                        <div class="search-bar">
+                            <span class="search-icon">⚲</span>
+                            <input type="text" id="searchInput" placeholder="FILTER BY KEYWORD...">
+                        </div>
+                        <button id="clearHistoryBtn" class="cyber-btn outline">CLEAR_ALL</button>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">𝙏𝙊𝙏𝘼𝙇 𝘿𝙀𝙏𝙀𝘾𝙏𝙄𝙊𝙉𝙎</span>
+                            <span class="stat-value" id="statTotal">0</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">𝘼𝙑𝙂. 𝘼𝘾𝘾𝙐𝙍𝘼𝘾𝙔</span>
+                            <span class="stat-value" id="statAccuracy">0.0%</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">𝙐𝙋𝙏𝙄𝙈𝙀 𝙎𝙀𝙎𝙎𝙄𝙊𝙉</span>
+                            <span class="stat-value" id="statUptime">0H 0M</span>
+                        </div>
+                    </div>
+
+                    <div class="history-list" id="historyList">
+                        <!-- History items generated by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- NETWORK PAGE -->
+            <section id="networkPage" class="page">
+                <div class="hero-container">
+                    <div class="hero-content">
+                        <h1 class="hero-logo">𝙎𝙄𝙂𝙉𝙏𝘼𝙇𝙆</h1>
+                        <p class="hero-slogan">Bridging Silence with Neural Intelligence</p>
+                        
+                        <div class="hero-actions">
+                            <button id="toggleNeuralSettings" class="cyber-btn outline small" style="width: auto; padding: 10px 25px;">⚙️ CONFIGURE NEURAL CORE</button>
+                        </div>
+                    </div>
+
+                    <div id="neuralSettingsArea" class="hidden-settings-area" style="display: none;">
+                        <div class="cyber-card" style="max-width: 500px; margin: 20px auto;">
+                            <h3 class="card-title">𝘼𝙀𝙎𝙏𝙃𝙀𝙏𝙄𝘾 𝙉𝙀𝙐𝙍𝘼𝙇_𝘾𝙊𝙉𝙁𝙄𝙂</h3>
+                            
+                            <div class="theme-grid" style="display:flex; justify-content:center; gap:20px; margin-bottom:20px;">
+                                <button class="theme-button active" id="theme-1" data-theme="0" style="background: radial-gradient(circle at 30% 30%, #a78bfa, #4c1d95); width:35px; height:35px; border-radius:50%; cursor:pointer; border:2px solid var(--primary);"></button>
+                                <button class="theme-button" id="theme-2" data-theme="1" style="background: radial-gradient(circle at 30% 30%, #fb7185, #9f1239); width:35px; height:35px; border-radius:50%; cursor:pointer; border:2px solid transparent;"></button>
+                                <button class="theme-button" id="theme-3" data-theme="2" style="background: radial-gradient(circle at 30% 30%, #38bdf8, #0c4a6e); width:35px; height:35px; border-radius:50%; cursor:pointer; border:2px solid transparent;"></button>
+                            </div>
+                            
+                            <div class="slider-container">
+                                <label>Network Density: <span id="density-value" class="highlight">100%</span></label>
+                                <input type="range" min="30" max="100" value="100" id="density-slider">
+                            </div>
+
+                            <div class="btn-group" style="flex-direction:row; gap:10px;">
+                                <button id="change-formation-btn" class="cyber-btn" style="flex:1; font-size:0.7rem; padding:8px;">MORPH</button>
+                                <button id="pause-play-btn" class="cyber-btn secondary" style="flex:1; font-size:0.7rem; padding:8px;">FREEZE</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+    <script src="{{ url_for('static', filename='app.js') }}?v=1.4"></script>
+    <script type="module" src="{{ url_for('static', filename='three_bg.js') }}"></script>
+</body>
+</html>
